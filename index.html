@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mina & Alperen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tatlı, oyunbaz, küçük bir aşk oyunu
+   IDEA: eski bir el konsolunda iki kişilik mini oyun
+   PICTURE: gün batımında çimenlikte duran iki pixel karakter
+   COLOUR and TYPE: koyu bordo kasa, pembe Mina, mavi Alperen; Pixelify Sans
+   LAYOUT: başlık, büyük sahne, altında iki kocaman buton */
+:root{color-scheme:dark;--bg:#220c18;--case:#3a1426;--ink:#ffe9f0;--mute:#d9a9bb;--pink:#ff5c8a;--pinkd:#b8325a;--blue:#3d8bff;--blued:#2357b0;--gold:#ffd36b}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Pixelify Sans",ui-monospace,monospace;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:820px;margin:0 auto;padding:clamp(18px,4vw,44px) max(4vw,14px) 40px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px 20px;margin-bottom:16px}
+h1{font-size:clamp(32px,7vw,48px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+h1 .m{color:var(--pink)}h1 .a{color:var(--blue)}h1 .amp{color:var(--gold)}
+.conn{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;background:#777;box-shadow:0 0 0 2px #000}
+.conn.ok .dot{background:#6bdc7a}.conn.solo .dot{background:var(--gold)}
+.stage{position:relative;aspect-ratio:160/100;background:#ff8fa0;box-shadow:0 0 0 4px #000,0 0 0 10px var(--case),0 0 0 14px #000;margin:14px 14px 30px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+.tag{position:absolute;transform:translate(-50%,-100%);font-weight:700;font-size:clamp(13px,2.6vw,20px);padding:2px 10px;color:#fff;box-shadow:0 0 0 3px #000;white-space:nowrap;pointer-events:none;transition:opacity .2s}
+.tag.m{background:var(--pink)}.tag.a{background:var(--blue)}
+.tag.on{animation:pulse .5s steps(2) infinite}
+.tag.hide{opacity:0}
+@keyframes pulse{50%{transform:translate(-50%,calc(-100% - 4px));box-shadow:0 0 0 3px #000,0 0 0 6px var(--gold)}}
+.status{min-height:52px;text-align:center;font-size:clamp(17px,3.2vw,21px);margin:0 0 16px;text-wrap:balance}
+.picker{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin:0 0 18px;font-size:16px;color:var(--mute)}
+.chip{font:inherit;font-weight:600;color:var(--ink);background:var(--case);border:0;min-height:44px;padding:6px 18px;box-shadow:0 0 0 3px #000;cursor:pointer}
+.chip[aria-pressed=true].m{background:var(--pink);color:#fff}
+.chip[aria-pressed=true].a{background:var(--blue);color:#fff}
+.chip:focus-visible,.btn:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,3vw,24px)}
+.btn{font:inherit;color:#fff;border:0;min-height:96px;padding:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;box-shadow:inset -6px -6px 0 rgba(0,0,0,.28),0 0 0 4px #000,0 8px 0 4px #000;transition:transform .05s}
+.btn b{font-size:clamp(22px,5vw,30px);line-height:1.05}
+.btn small{font-size:14px;opacity:.9}
+.btn.m{background:var(--pink)}.btn.a{background:var(--blue)}
+.btn.press,.btn:active:not([aria-disabled=true]){transform:translateY(6px);box-shadow:inset 6px 6px 0 rgba(0,0,0,.25),0 0 0 4px #000,0 2px 0 4px #000}
+.btn[aria-disabled=true]{cursor:default;filter:saturate(.45) brightness(.75)}
+.btn.lit{filter:none;box-shadow:inset -6px -6px 0 rgba(0,0,0,.28),0 0 0 4px #000,0 8px 0 4px #000,0 0 0 10px var(--gold)}
+.btn.lit.press{box-shadow:inset 6px 6px 0 rgba(0,0,0,.25),0 0 0 4px #000,0 2px 0 4px #000,0 0 0 10px var(--gold)}
+.foot{margin-top:28px;text-align:center;font-size:14px;color:var(--mute)}
+@media(max-width:600px){.stage{margin:10px 10px 24px}.btn{min-height:110px}}
+@media(prefers-reduced-motion:reduce){.tag.on{animation:none;box-shadow:0 0 0 3px #000,0 0 0 6px var(--gold)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="m">Mina</span> <span class="amp">&amp;</span> <span class="a">Alperen</span></h1>
+    <div class="conn" id="conn"><span class="dot"></span><span id="connT">bağlanıyor…</span></div>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="cv" width="160" height="100" aria-label="Mina ve Alperen pixel karakterleri"></canvas>
+    <div class="tag m" id="tagM">Mina</div>
+    <div class="tag a" id="tagA">Alperen</div>
+  </div>
+
+  <p class="status" id="status" aria-live="polite">Önce kim olduğunu seç.</p>
+
+  <div class="picker" id="picker">
+    <span>Sen kimsin?</span>
+    <button class="chip m" data-role="mina" aria-pressed="false">Ben Mina'yım</button>
+    <button class="chip a" data-role="alperen" aria-pressed="false">Ben Alperen'im</button>
+  </div>
+
+  <div class="btns">
+    <button class="btn m" id="btnM" data-role="mina" aria-disabled="true"><b>Mina</b><small id="subM">Mina'nın butonu</small></button>
+    <button class="btn a" id="btnA" data-role="alperen" aria-disabled="true"><b>Alperen</b><small id="subA">Alperen'in butonu</small></button>
+  </div>
+
+  <p class="foot">İkiniz de siteyi açın, herkes kendi butonuna bassın. Aynı anda basınca… <span id="cnt"></span></p>
+  <p class="foot"><button class="chip" id="copy" hidden>Linki kopyala</button></p>
+</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), ctx = cv.getContext('2d'), W = 160, H = 100;
+const CHANNEL = 'minaalperen/0sfr27l5ky26rlcu';
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const MQTT_JS = ['https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js', 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js', 'https://unpkg.com/mqtt@5/dist/mqtt.min.js'];
+
+// ---------- sprites (16 x 23) ----------
+const MINA = [
+".....KKKKKKRR...",
+"...KKHHHHHHKRR..",
+"..KHHhhHHHHHHK..",
+".KHhhHHHHHHHHHK.",
+".KHHSSSSSSSSHHK.",
+"KHHSkkSSSSkkSHHK",
+"KHHSWGSSSSWGSHHK",
+"KHhSGGSSSSGGShHK",
+"KHHSBBSSSSBBSHHK",
+"KHhSSSSLLSSSShHK",
+"KHHKSSSSSSSSKHHK",
+"KHhHKKSSSSKKHhHK",
+"KHHKDDDDDDDDKHHK",
+".KKDDDDDDDDDDKK.",
+"..KSDDDDDDDDSK..",
+"..KSDDDDDDDDSK..",
+"..KKDDDDDDDDKK..",
+"..KDDDDDDDDDDK..",
+".KDDDDDDDDDDDDK.",
+".KKKKKKKKKKKKKK.",
+"....KSK..KSK....",
+"....KFK..KFK....",
+"....KKK..KKK...."];
+const ALP = [
+"....KKKKKKKK....",
+"...KHHhHHHHHK...",
+"..KHHHHHHhHHHK..",
+".KHHHHHHHHHHHHK.",
+".KHHHSHHHHSHHHK.",
+".KHkkSSSSSSkkHK.",
+".KSSSESSSSESSSK.",
+".KSSSESSSSESSSK.",
+".KSSSSSSSSSSSSK.",
+".KSSSMMMMMMSSSK.",
+"..KSSSSLLSSSSK..",
+"...KKSSSSSSKK...",
+"..KKDDDSSDDDKK..",
+".KDDDDDDDDDDDDK.",
+".KSDDDDDDDDDDSK.",
+".KSDDDDDDDDDDSK.",
+".KKDDDDDDDDDDKK.",
+"..KPPPPPPPPPPK..",
+"..KPPPPKKPPPPK..",
+"..KPPPK..KPPPK..",
+"..KPPPK..KPPPK..",
+"..KFFFK..KFFFK..",
+"..KKKKK..KKKKK.."];
+// yan profil (sağa bakan) — öpüşme pozu
+const MINA_P = [
+"..RRKKKKKKK.....",
+".RRKHHHHHHHKK...",
+"..KHHhhHHHHHHK..",
+".KHhhHHHHHHHHHK.",
+".KHhHHHHHHHHHHK.",
+"KHHHHHHHHHHSSSSK",
+"KHHHHHHHHHSSSSSK",
+"KHHHHHHHHSSCCSSK",
+"KHHHHHHHHSBBSSSK",
+"KHHHHHHHHSSSSSLK",
+"KHHHHHHHHKSSSSK.",
+"KHHHHHHHHHKKKK..",
+"KHHHHHHHKDDDDK..",
+".KHHHHHKDDDDDDK.",
+"..KHHHKDDDDDDDK.",
+"..KHHKDDDDDDDSSK",
+"...KKDDDDDDDDK..",
+"...KDDDDDDDDDK..",
+"..KDDDDDDDDDDDK.",
+"..KKKKKKKKKKKKK.",
+"....KSK..KSK....",
+"....KFK..KFK....",
+"....KKK..KKK...."];
+const ALP_P = [
+"...KKKKKKKK.....",
+"..KHHHHHHhHKK...",
+".KHHHHHHHHHHHHK.",
+".KHHHHhHHHHHHHHK",
+"KHHHHHHHHHHHHHK.",
+"KHHHHHHHHHSSSSSK",
+"KHHHHHHHHSkkSSSK",
+"KHHHHHHHHSSCSSSK",
+"KHHHHHHHSSSMMMMK",
+"KHHHHHHHSSSSSSLK",
+".KHHHHHKSSSSSSK.",
+"..KHHHKKKKKKK...",
+"...KKKDDSDDDK...",
+"..KDDDDDDDDDDK..",
+"..KDDDDDDDDDDK..",
+"..KDDDDDDDDDDSSK",
+"..KKDDDDDDDDKK..",
+"...KPPPPPPPPK...",
+"...KPPPKKPPPK...",
+"...KPPK..KPPK...",
+"...KPPK..KPPK...",
+"...KFFK..KFFK...",
+"...KKKK..KKKK..."];
+// Mina: açık kumral / sarışına yakın saç, yeşil göz
+const PM = {C:'#4a2e1c',K:'#4a2e1c',k:'#4a2e1c',H:'#c99556',h:'#ecc888',S:'#ffd9c4',W:'#ffffff',G:'#2fa35a',B:'#ff9db3',L:'#e3365f',D:'#ff5c8a',F:'#7a2a44',R:'#ff2e63'};
+// Alperen: siyah saç, kalın kaş, bıyık
+const PA = {C:'#12131c',K:'#12131c',k:'#16161d',H:'#1b1b22',h:'#3d3f52',S:'#f2c4a0',E:'#12131c',M:'#1b1b22',L:'#b8524a',D:'#3d8bff',P:'#2b3a6b',F:'#4a2c1a'};
+const HEART_S = [".X.X.","XXXXX","XXXXX",".XXX.","..X.."];
+const HEART_B = [".XX.XX.","XXXXXXX","XXWXXXX","XXXXXXX",".XXXXX.","..XXX..","...X..."];
+
+function sprite(sp, pal, x, y, closed, lean, lashesClose, flip){
+  for(let r=0;r<sp.length;r++){
+    const row = sp[r], dx = r<=11 ? lean : 0;
+    for(let c=0;c<row.length;c++){
+      const ch = row[c]; if(ch==='.') continue;
+      let col = pal[ch];
+      if(closed){
+        if(ch==='W'||ch==='G'||ch==='E') col = r===7 ? pal.K : pal.S;
+        else if(ch==='k' && lashesClose) col = pal.S;
+      }
+      ctx.fillStyle = col; ctx.fillRect(flip ? x+(row.length-1-c)-dx : x+c+dx, y+r, 1, 1);
+    }
+  }
+}
+function pix(pat, x, y, col, s){
+  for(let r=0;r<pat.length;r++) for(let c=0;c<pat[r].length;c++){
+    const ch = pat[r][c]; if(ch==='.') continue;
+    ctx.fillStyle = ch==='W' ? '#fff' : col; ctx.fillRect(x+c*s, y+r*s, s, s);
+  }
+}
+
+// ---------- background (drawn once) ----------
+const bg = document.createElement('canvas'); bg.width=W; bg.height=H;
+{
+  const b = bg.getContext('2d');
+  b.fillStyle='#ffdca0'; b.fillRect(0,0,W,H);
+  const bands = ['#ff7aa2','#ff879f','#ff969c','#ffa898','#ffbb95','#ffcd98','#ffdca0'];
+  bands.forEach((c,i)=>{ b.fillStyle=c; b.fillRect(0,i*10,W,10); });
+  b.fillStyle='#fff3c4';
+  for(let y=-14;y<=14;y++){ const w=Math.round(Math.sqrt(196-y*y)); b.fillRect(80-w,66+y,w*2,1); }
+  b.fillStyle='#ffe6a8'; [[54,0],[57,1],[60,2]].forEach(([y,i])=>b.fillRect(60-i*2,y,40+i*4,1));
+  const cloud=(x,y,w)=>{b.fillStyle='#fff0f3';b.fillRect(x,y,w,3);b.fillRect(x+3,y-2,w-8,2);b.fillRect(x+6,y-4,w-14,2);b.fillStyle='#ffd0dc';b.fillRect(x,y+3,w,1);};
+  cloud(10,16,26); cloud(112,10,30); cloud(64,26,18);
+  b.fillStyle='#e8708f';
+  for(let x=0;x<W;x++){ const h=Math.round(8+5*Math.sin(x/13)+3*Math.sin(x/5.3)); b.fillRect(x,78-h,1,h+2); }
+  b.fillStyle='#c95a7c';
+  for(let x=0;x<W;x++){ const h=Math.round(4+3*Math.sin(x/9+2)); b.fillRect(x,80-h,1,h); }
+  b.fillStyle='#7cc46f'; b.fillRect(0,80,W,2);
+  b.fillStyle='#4f9a5c'; b.fillRect(0,82,W,8);
+  b.fillStyle='#3b7a49'; b.fillRect(0,90,W,10);
+  let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let i=0;i<60;i++){ b.fillStyle=rnd()<.5?'#6fb865':'#356e42'; b.fillRect(Math.floor(rnd()*W),82+Math.floor(rnd()*17),1,1); }
+  for(let i=0;i<14;i++){ const x=Math.floor(rnd()*W), y=86+Math.floor(rnd()*12);
+    if(x>26&&x<134&&y<90) continue;
+    b.fillStyle=rnd()<.5?'#ffd1e0':'#ffffff'; b.fillRect(x-1,y,3,1); b.fillRect(x,y-1,1,3); b.fillStyle='#ffd36b'; b.fillRect(x,y,1,1); }
+}
+
+// ---------- state ----------
+const NAMES = {mina:{n:'Mina',gen:"Mina'nın",acc:"Mina'yı",dat:"Mina'ya"}, alperen:{n:'Alperen',gen:"Alperen'in",acc:"Alperen'i",dat:"Alperen'e"}};
+const ROLES = ['mina','alperen'];
+const myId = Math.random().toString(36).slice(2,10);
+let role = null; try{ role = localStorage.getItem('ma-role'); }catch(e){}
+if(!ROLES.includes(role)) role = null;
+let kisses = 0; try{ kisses = +localStorage.getItem('ma-kisses') || 0; }catch(e){}
+const press = {mina:{down:false,until:0}, alperen:{down:false,until:0}};
+const other = () => role==='mina' ? 'alperen' : role==='alperen' ? 'mina' : null;
+const localActive = r => press[r].down || performance.now() < press[r].until;
+
+// ---------- live connection ----------
+// 1) Claude sayfası içinde: room   2) her yerde: ücretsiz MQTT sunucuları (iki tane, yedekli)
+let room = null, clients = [], solo = false, starting = true, lastSent = null;
+const heard = new Map(); // id -> {role, active, at}
+
+function myState(){ return {id:myId, role, active: role ? localActive(role) : false}; }
+function publish(){
+  if(!role) return;
+  const st = myState();
+  if(room){ try{ room.presence(st).catch(()=>{}); }catch(e){} }
+  const msg = JSON.stringify(st);
+  for(const c of clients){ try{ if(c.connected) c.publish(CHANNEL+'/'+myId, msg, {qos:0}); }catch(e){} }
+}
+function send(force){
+  const a = role ? localActive(role) : null;
+  if(!force && a===lastSent) return;
+  lastSent = a; publish();
+}
+function onMsg(topic, buf){
+  let s; try{ s = JSON.parse(typeof buf==='string' ? buf : new TextDecoder().decode(buf)); }catch(e){ return; }
+  if(!s || typeof s!=='object' || typeof s.id!=='string' || s.id.length>40 || s.id===myId) return;
+  if(s.gone===true){ heard.delete(s.id); return; }
+  if(!ROLES.includes(s.role)) return;
+  heard.set(s.id, {role:s.role, active:s.active===true, at:Date.now()});
+}
+function remoteInfo(){
+  const o = other(), now = Date.now();
+  let on=false, act=false, same=false;
+  if(room){
+    let list = [];
+    try{ list = room.peers() || []; }catch(e){}
+    for(const p of list){
+      if(!p || p.sameTab) continue;
+      const s = p.presence || {};
+      if(s.id===myId) continue;
+      if(s.role===o){ on=true; if(s.active===true) act=true; }
+      else if(role && s.role===role) same=true;
+    }
+  }
+  for(const [id,s] of heard){
+    if(now-s.at > 6000){ heard.delete(id); continue; }
+    if(s.role===o){ on=true; if(s.active && now-s.at < 4000) act=true; }
+    else if(role && s.role===role) same=true;
+  }
+  return {on, act, same};
+}
+function isConnected(){
+  if(room){ try{ if(room.connected()) return true; }catch(e){} }
+  return clients.some(c=>c.connected);
+}
+function loadScript(src){
+  return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.async=true; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
+}
+async function startMqtt(){
+  let lib = window.mqtt;
+  for(const u of MQTT_JS){ if(lib && lib.connect) break; try{ await loadScript(u); lib = window.mqtt; }catch(e){} }
+  if(!lib || !lib.connect) return false;
+  for(const url of BROKERS){
+    try{
+      const c = lib.connect(url, {clientId:'ma_'+myId+'_'+Math.random().toString(36).slice(2,6), clean:true, connectTimeout:8000, reconnectPeriod:3000, keepalive:30});
+      c.on('connect', ()=>{ c.subscribe(CHANNEL+'/+', {qos:0}); publish(); refreshUI(); });
+      c.on('message', onMsg);
+      c.on('close', refreshUI);
+      c.on('error', ()=>{});
+      clients.push(c);
+    }catch(e){}
+  }
+  setInterval(publish, 1500);
+  addEventListener('pagehide', ()=>{ const m=JSON.stringify({id:myId,gone:true}); for(const c of clients){ try{ c.publish(CHANNEL+'/'+myId, m); }catch(e){} } });
+  return clients.length>0;
+}
+(async()=>{
+  await null;
+  if(window.claude && typeof window.claude.use==='function'){
+    try{ room = await window.claude.use('room'); }catch(e){ room = null; }
+  }
+  let ok = !!room;
+  if(room){ try{ room.onPeers(()=>{}, ()=>{}); room.onConnection(()=>{ lastSent=null; refreshUI(); }, ()=>{}); }catch(e){} }
+  else ok = await startMqtt();
+  starting = false;
+  solo = !ok;
+  lastSent = null; send(true); refreshUI();
+})();
+
+// ---------- UI ----------
+const btns = {mina:$('#btnM'), alperen:$('#btnA')};
+const subs = {mina:$('#subM'), alperen:$('#subA')};
+const canPress = r => solo || r===role;
+const activeOf = (r, rem) => (solo || r===role) ? localActive(r) : (r===other() && rem.act);
+function refreshUI(){
+  document.querySelectorAll('.chip[data-role]').forEach(c=>c.setAttribute('aria-pressed', String(c.dataset.role===role)));
+  for(const r of ROLES){
+    btns[r].setAttribute('aria-disabled', String(!canPress(r)));
+    subs[r].textContent = solo ? 'bas ve basılı tut' : r===role ? 'senin butonun' : NAMES[r].gen+' butonu';
+  }
+  const live = isConnected();
+  $('#conn').className = 'conn' + (solo ? ' solo' : live ? ' ok' : '');
+  $('#connT').textContent = starting ? 'bağlanıyor…' : solo ? 'tek cihaz modu' : live ? 'canlı bağlı' : 'bağlanıyor…';
+}
+setInterval(refreshUI, 2000);
+document.querySelectorAll('.chip[data-role]').forEach(c=>c.addEventListener('click',()=>{
+  role = c.dataset.role; try{ localStorage.setItem('ma-role', role); }catch(e){}
+  heard.clear(); lastSent = null; send(true); refreshUI();
+}));
+function down(r){ if(!canPress(r)) return; press[r].down = true; btns[r].classList.add('press'); send(); }
+function up(r){ if(!press[r].down) return; press[r].down = false; press[r].until = performance.now()+1500; btns[r].classList.remove('press'); send(); }
+for(const r of ROLES){
+  const b = btns[r];
+  b.addEventListener('pointerdown', e=>{ e.preventDefault(); try{ b.setPointerCapture(e.pointerId); }catch(_){} down(r); });
+  b.addEventListener('pointerup', ()=>up(r));
+  b.addEventListener('pointercancel', ()=>up(r));
+  b.addEventListener('lostpointercapture', ()=>up(r));
+  b.addEventListener('contextmenu', e=>e.preventDefault());
+  b.addEventListener('keydown', e=>{ if((e.key===' '||e.key==='Enter') && !e.repeat){ e.preventDefault(); down(r); } });
+  b.addEventListener('keyup', e=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); up(r); } });
+}
+const copyBtn = $('#copy');
+if(!window.claude && /^https?:/.test(location.protocol)){
+  copyBtn.hidden = false;
+  copyBtn.addEventListener('click', ()=>{
+    navigator.clipboard.writeText(location.href.split('#')[0]).then(()=>{ copyBtn.textContent='Kopyalandı!'; }, ()=>{ copyBtn.textContent=location.href.split('#')[0]; });
+  });
+}
+
+let lastStatus = '';
+function status(am, aa, rem){
+  let t;
+  if(phase!=='idle') t = 'Muah! ' + kisses + '. öpücük';
+  else if(starting) t = 'Bağlanıyor…';
+  else if(solo) t = am||aa ? 'Şimdi diğer butona da bas!' : 'İnternet bağlantısı kurulamadı: bu cihazda iki butona birlikte basıp deneyebilirsin.';
+  else if(!role) t = 'Önce kim olduğunu seç.';
+  else {
+    const o = NAMES[other()];
+    if(rem.same && !rem.on) t = 'İkiniz de ' + NAMES[role].acc + ' seçmişsiniz, biriniz değiştirsin.';
+    else if(!rem.on) t = am ? o.n + ' henüz sitede değil, ona linki at.' : o.n + ' henüz burada değil. Linki ' + o.dat + ' at, açınca burada görünecek.';
+    else if(am && aa) t = 'Muah!';
+    else if(aa) t = o.n + ' butona bastı, hemen sen de bas!';
+    else if(am) t = 'Sen bastın, ' + o.acc + ' bekliyorsun…';
+    else t = o.n + ' burada! İkiniz aynı anda basın.';
+  }
+  if(t!==lastStatus){ lastStatus = t; $('#status').textContent = t; }
+}
+
+// ---------- animation ----------
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let phase = 'idle', pt = 0, last = performance.now(), spawn = 0;
+const hearts = [];
+const ease = t => t<.5 ? 2*t*t : 1-((-2*t+2)**2)/2;
+const tagM = $('#tagM'), tagA = $('#tagA');
+const FEET = 85, SY = FEET-23;
+
+function frame(now){
+  const dt = Math.min(60, now-last)/1000; last = now;
+  send();
+  const rem = remoteInfo();
+  const am = activeOf('mina', rem), aa = activeOf('alperen', rem);
+  if(phase==='idle' && am && aa){ phase='in'; pt=0; kisses++; try{ localStorage.setItem('ma-kisses', kisses); }catch(e){} $('#cnt').textContent = 'öpüşüyorlar.'; }
+  pt += dt;
+  if(phase==='in' && pt>=0.9){ phase='kiss'; pt=0; }
+  else if(phase==='kiss' && pt>=3.3){ phase='out'; pt=0; }
+  else if(phase==='out' && pt>=0.9){ phase='idle'; pt=0; }
+  const k = phase==='in' ? ease(pt/0.9) : phase==='kiss' ? 1 : phase==='out' ? 1-ease(pt/0.9) : 0;
+  const mx = Math.round(34 + 28*k), ax = Math.round(110 - 28*k);
+  const walking = phase==='in' || phase==='out';
+  const kissing = phase==='kiss';
+  const bobM = reduce ? 0 : walking ? -(Math.floor(now/110)%2) : -(Math.floor(now/650)%2);
+  const bobA = reduce ? 0 : walking ? -(Math.floor(now/110+1)%2) : -(Math.floor(now/650+.5)%2);
+
+  ctx.drawImage(bg, 0, 0);
+  ctx.fillStyle = 'rgba(20,40,20,.35)';
+  ctx.fillRect(mx+3, FEET, 10, 1); ctx.fillRect(mx+4, FEET+1, 8, 1);
+  ctx.fillRect(ax+3, FEET, 10, 1); ctx.fillRect(ax+4, FEET+1, 8, 1);
+  if(!kissing){
+    sprite(MINA, PM, mx, SY+bobM, false, 0, true, false);
+    sprite(ALP, PA, ax, SY+bobA, false, 0, false, false);
+  } else {
+    // n: dudak/kol uzama miktarı (0..2) — 77 ile 82 arasındaki boşluğu kapatır
+    const n = reduce ? 2 : pt<0.55 ? 0 : pt<0.72 ? 1 : pt<3.0 ? 2 : pt<3.17 ? 1 : 0;
+    const hop = !reduce && pt<0.14 ? -1 : 0; // birbirlerine dönerken küçük zıplama
+    const lean = n===2 && !reduce && Math.floor(pt*2.5)%2 ? 1 : 0;
+    sprite(MINA_P, PM, 62, SY+hop, false, lean, false, false);
+    sprite(ALP_P, PA, 82, SY+hop, false, lean, false, true);
+    if(n>0){
+      // kollar birbirine uzanıp sarılıyor
+      const reach = n===2 ? 4 : 2;
+      for(let i=0;i<reach;i++){
+        const xs = n===2 ? [78+i] : [78+i, 81-i];
+        for(const x of xs){ ctx.fillStyle=PM.K; ctx.fillRect(x,SY+14,1,1); ctx.fillRect(x,SY+16,1,1); ctx.fillStyle = x<80 ? PM.S : PA.S; ctx.fillRect(x,SY+15,1,1); }
+      }
+      ctx.fillStyle=PM.S; ctx.fillRect(77,SY+15,1,1); ctx.fillStyle=PA.S; ctx.fillRect(82,SY+15,1,1);
+      // dudaklar uzuyor
+      const lm = 77+lean, la = 82-lean;
+      ctx.fillStyle=PM.L; ctx.fillRect(lm,SY+9,1,1);
+      ctx.fillStyle=PA.L; ctx.fillRect(la,SY+9,1,1);
+      for(let i=1;i<=n;i++){
+        if(lm+i < la-i+1 || i<=n){ ctx.fillStyle=PM.L; ctx.fillRect(lm+i,SY+9,1,1); }
+        ctx.fillStyle=PA.L; ctx.fillRect(la-i,SY+9,1,1);
+      }
+      if(n===2 && lean===0){ ctx.fillStyle='#ff2e63'; ctx.fillRect(79,SY+9,2,1); }
+    }
+  }
+
+  if(kissing){
+    const s = reduce ? 0 : Math.floor(pt*3)%2;
+    if(pt>0.72 && pt<3.0) pix(HEART_B, 80-7, 36-s, '#ff2e63', 2);
+    spawn -= dt;
+    if(spawn<=0 && !reduce && pt>0.72 && pt<3.0){ spawn = .22; hearts.push({x:72+Math.random()*16, y:60, v:10+Math.random()*10, life:1.6, c:Math.random()<.5?'#ff5c8a':'#ffffff'}); }
+  }
+  for(let i=hearts.length-1;i>=0;i--){
+    const h = hearts[i]; h.life -= dt; h.y -= h.v*dt; h.x += Math.sin((h.life+i)*6)*.15;
+    if(h.life<=0){ hearts.splice(i,1); continue; }
+    pix(HEART_S, Math.round(h.x), Math.round(h.y), h.c, 1);
+  }
+
+  tagM.style.left = ((mx+8)/W*100)+'%'; tagM.style.top = ((SY-3)/H*100)+'%';
+  tagA.style.left = ((ax+8)/W*100)+'%'; tagA.style.top = ((SY-3)/H*100)+'%';
+  tagM.classList.toggle('on', am && !kissing); tagA.classList.toggle('on', aa && !kissing);
+  tagM.classList.toggle('hide', phase!=='idle'); tagA.classList.toggle('hide', phase!=='idle');
+  btns.mina.classList.toggle('lit', am); btns.alperen.classList.toggle('lit', aa);
+  status(am, aa, rem);
+  requestAnimationFrame(frame);
+}
+refreshUI();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
